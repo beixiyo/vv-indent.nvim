@@ -24,33 +24,14 @@
 ---@field colors VVIndent.Colors
 ---@field animate VVIndent.Animate
 
----@class VVIndent.ConfigOptions
----@field enabled? boolean  是否启用 @default true
----@field style? VVIndent.StyleOptions  竖线样式
----@field char? VVIndent.CharOptions  自定义竖线字符
----@field priority? integer  普通缩进线 extmark 优先级 @default 1
----@field scope_priority? integer  作用域线 extmark 优先级 @default 200
----@field exclude_ft? string[]  按 filetype 关闭
----@field exclude_bt? string[]  按 buftype 关闭
----@field colors? VVIndent.ColorsOptions  缩进线颜色
----@field animate? VVIndent.AnimateOptions  作用域动画
+---@class (partial) VVIndent.ColorsOpts: VVIndent.Colors
+---@class (partial) VVIndent.StyleOpts: VVIndent.Style
+---@class (partial) VVIndent.CharOpts: VVIndent.Char
+---@class (partial) VVIndent.AnimateOpts: VVIndent.Animate
+---@class (partial) VVIndent.Opts: VVIndent.Config
+---@field style? VVIndent.StyleOpts
+---@field char? VVIndent.CharOpts
+---@field colors? VVIndent.ColorsOpts
+---@field animate? VVIndent.AnimateOpts
 
----@class VVIndent.ColorsOptions
----@field indent? string  非作用域缩进线颜色
----@field scope? string[]  作用域按深度循环使用的颜色列表
-
----@class VVIndent.StyleOptions
----@field scope? 'dashed'|'solid'  当前作用域竖线风格
----@field indent? 'dashed'|'solid'  非作用域缩进线风格
-
----@class VVIndent.CharOptions
----@field scope? string  作用域竖线自定义字符
----@field indent? string  非作用域竖线自定义字符
-
----@class VVIndent.AnimateOptions
----@field enabled? boolean  是否启用 scope 展开动画
----@field step_ms? number  每步间隔（ms）
----@field total_ms? number  最大动画时长（ms）
----@field style? 'out'|'down'|'up'  展开方向
----@field easing? string  缓动函数名
 return {}

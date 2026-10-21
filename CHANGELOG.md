@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 - 2026-10-21
+
+### Breaking
+
+- 删除手抄的 `VVIndent.ConfigOptions` 等副本类型，输入类型改为 `VVIndent.Opts`
+- setup() 不再返回配置，需要时用 get_config()
+
+### Changed
+
+- `setup` 深拷贝默认值后合并
+
 ## 0.1.0 - 2026-07-13
 
 ### Added

@@ -10,7 +10,7 @@ local M = {}
 local STYLE_CHARS = { dashed = '┆', solid = '│' }
 
 ---@type VVIndent.Config
-local default_config = {
+local defaults = {
   enabled = true,
   style = {
     scope = 'solid',
@@ -51,16 +51,14 @@ local default_config = {
 ---@type VVIndent.Config
 local config
 
----@param opts? VVIndent.ConfigOptions
+---@param opts? VVIndent.Opts
 function M.setup(opts)
-  opts = opts or {}
-
   -- setup 是可重复调用的公共边界。必须先用旧实例停止 renderer，
   -- 再替换 config，避免旧 autocmd/provider/动画跨配置存活
   require('vv-indent.render').disable()
 
-  config = vim.tbl_deep_extend('force', default_config, opts)
-  local user_char = opts.char or {}
+  config = vim.tbl_deep_extend('force', vim.deepcopy(defaults), opts or {})
+  local user_char = (opts or {}).char or {}
   if user_char.scope == nil then
     config.char.scope = STYLE_CHARS[config.style.scope] or STYLE_CHARS.solid
   end
