@@ -1,4 +1,4 @@
--- 真实场景在独立子进程中执行；收集阶段仅注册具名用例。
+-- 真实场景在独立子进程中执行；收集阶段仅注册具名用例
 local H = dofile(vim.env.VV_TEST_REPO .. '/tests/helpers.lua')
 local T, child = H.new_set()
 
@@ -38,8 +38,8 @@ T["重配置释放旧资源并只保留当前渲染与键位所有权"] = functi
     })
 
     indent.setup({ enabled = true })
-    assert(#vim.api.nvim_get_autocmds({ group = 'vv-indent.render' }) == 3,
-      '启用渲染器时应恰好拥有三个 autocmd')
+    assert(#vim.api.nvim_get_autocmds({ group = 'vv-indent.render' }) == 4,
+      '启用渲染器时应拥有光标、关窗和 buffer 卸载 autocmd')
     assert(type(latest_provider.on_win) == 'function' and type(latest_provider.on_line) == 'function',
       '启用渲染器时应安装 decoration provider')
 
@@ -60,8 +60,8 @@ T["重配置释放旧资源并只保留当前渲染与键位所有权"] = functi
       animate = { enabled = false },
     })
     assert(indent.get_config().char.scope == '!', '重新启用后应使用新配置')
-    assert(#vim.api.nvim_get_autocmds({ group = 'vv-indent.render' }) == 3,
-      '重新启用后渲染器仍应恰好拥有三个 autocmd')
+    assert(#vim.api.nvim_get_autocmds({ group = 'vv-indent.render' }) == 4,
+      '重新启用后渲染器仍应保留唯一一组生命周期 autocmd')
 
     indent.setup({
       enabled = true,
@@ -69,7 +69,7 @@ T["重配置释放旧资源并只保留当前渲染与键位所有权"] = functi
       animate = { enabled = false },
     })
     assert(indent.get_config().char.scope == '┆', '后续 setup 不应保留旧的自定义字符')
-    assert(#vim.api.nvim_get_autocmds({ group = 'vv-indent.render' }) == 3,
+    assert(#vim.api.nvim_get_autocmds({ group = 'vv-indent.render' }) == 4,
       '重复启用的 setup 不应重复创建 autocmd')
 
     indent.disable()

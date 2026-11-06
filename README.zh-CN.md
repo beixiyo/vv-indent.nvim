@@ -16,7 +16,7 @@
 
 `indent-blankline.nvim` 基于 treesitter 检测作用域 — 整个函数/块是一个 scope，光标在函数体内上下移动时颜色不变
 
-vv-indent 基于**缩进级别**检测作用域，光标一移动颜色就跟着换，体验更接近 VSCode。依赖 [vv-utils.nvim](https://github.com/beixiyo/vv-utils.nvim) 提供动画与高亮，不要求 treesitter parser，基于 `nvim_set_decoration_provider` 按需渲染，内存占用恒定
+vv-indent 基于**缩进级别**检测作用域，光标一移动颜色就跟着换，体验更接近 VSCode。依赖 [vv-utils.nvim](https://github.com/beixiyo/vv-utils.nvim) 提供动画与高亮，不要求 treesitter parser，基于 `nvim_set_decoration_provider` 按需渲染，不保留全文缩进缓存
 
 ## 安装
 
@@ -88,8 +88,8 @@ vv-indent 基于**缩进级别**检测作用域，光标一移动颜色就跟着
 ./tests/run.sh [literal-filter]
 ```
 
-要求 Unix-like 系统、Neovim 0.12+、Git、POSIX shell，以及包含 `dev/test/` 的已有 vv-utils.nvim 源码。入口发现开发集合或已安装源码；`VV_UTILS` 可覆盖路径，`NVIM_BIN` 可指定 Neovim。不读取个人配置，不下载 vv 插件。
+要求 Unix-like 系统、Neovim 0.12+、Git、POSIX shell，以及包含 `dev/test/` 的已有 vv-utils.nvim 源码。入口发现开发集合或已安装源码；`VV_UTILS` 可覆盖路径，`NVIM_BIN` 可指定 Neovim。不读取个人配置，不下载 vv 插件
 
-套件通过动画与 decoration provider 替身验证光标/自动命令生命周期，不要求 parser。
+套件在独立 child 中驱动生产光标/自动命令与 decoration provider 链，捕获 extmark 输出，并验证连续空白扫描次数、嵌套 scope、编辑/缩进选项失效、多窗 buffer/折叠和动画终态。不要求 parser；headless 数据验证不代表真实 TUI 绘制性能或视觉验收
 
-过滤为字面子串，无匹配非零退出。依赖发现、mini.test 准备与隔离契约见 [共享测试说明](https://github.com/beixiyo/vv-utils.nvim/blob/main/dev/test/README.zh-CN.md)。
+过滤为字面子串，无匹配非零退出。依赖发现、mini.test 准备与隔离契约见 [共享测试说明](https://github.com/beixiyo/vv-utils.nvim/blob/main/dev/test/README.zh-CN.md)

@@ -24,9 +24,22 @@ local last_row = {}
 ---@field scope VVIndentScope|nil
 ---@field leftcol integer
 ---@field sw integer
+---@field context? VVIndentContext 仅本轮绘制持有
 
 ---@type table<integer, VVIndentWinState|nil>
 local win_state = {}
+
+---@class VVIndentScopeCache
+---@field bufnr integer
+---@field row integer
+---@field tick integer
+---@field tabstop integer
+---@field vartabstop string
+---@field shiftwidth integer
+---@field scope? VVIndentScope
+
+---@type table<integer, VVIndentScopeCache> 每窗只保留最后一次精确查询，不按旧 scope 区间命中
+local scope_cache = {}
 
 ---@class VVIndentAnim
 ---@field from integer  当前动画可见的起始行（1-based）
@@ -60,9 +73,31 @@ local function build_state(winid, bufnr)
   local ok_cur, cursor = pcall(vim.api.nvim_win_get_cursor, winid)
   if not ok_cur then return nil end
 
-  local scope = scope_mod.find(bufnr, cursor[1])
+  local context = scope_mod.new_context()
+  local bo = vim.bo[bufnr]
+  local tick = vim.api.nvim_buf_get_changedtick(bufnr)
+  local cached = scope_cache[winid]
+
+  if not cached or cached.bufnr ~= bufnr or cached.row ~= cursor[1] or cached.tick ~= tick
+    or cached.tabstop ~= bo.tabstop or cached.vartabstop ~= bo.vartabstop
+    or cached.shiftwidth ~= bo.shiftwidth
+  then
+    cached = {
+      bufnr = bufnr,
+      row = cursor[1],
+      tick = tick,
+      tabstop = bo.tabstop,
+      vartabstop = bo.vartabstop,
+      shiftwidth = bo.shiftwidth,
+      scope = scope_mod.find(bufnr, cursor[1], context),
+    }
+    scope_cache[winid] = cached
+  end
+
+  local scope = cached.scope
   if scope then
-    local closed = vim.api.nvim_buf_call(bufnr, function()
+    -- 折叠属于窗口，不能缓存到 buffer 缩进结果或借用当前窗口
+    local closed = vim.api.nvim_win_call(winid, function()
       return vim.fn.foldclosed(scope.from)
     end)
     if closed ~= -1 then scope = nil end
@@ -73,6 +108,7 @@ local function build_state(winid, bufnr)
     scope = scope,
     leftcol = view.leftcol or 0,
     sw = scope_mod.get_shiftwidth(bufnr),
+    context = context,
   }
 end
 
@@ -226,6 +262,19 @@ function M.enable()
         prev_scope[winid] = nil
         -- win_state 同样按 winid 持有，须一并清理，否则关窗后陈旧条目永不回收（内存泄漏）
         win_state[winid] = nil
+        scope_cache[winid] = nil
+      end
+    end,
+  })
+
+  vim.api.nvim_create_autocmd('BufUnload', {
+    group = augroup,
+    callback = function(args)
+      for winid, cached in pairs(scope_cache) do
+        if cached.bufnr == args.buf then
+          scope_cache[winid] = nil
+          win_state[winid] = nil
+        end
       end
     end,
   })
@@ -234,6 +283,7 @@ function M.enable()
     on_win = function(_, winid, bufnr, _, _)
       if not buf_active(bufnr) then
         win_state[winid] = nil
+        scope_cache[winid] = nil
         return false
       end
       win_state[winid] = build_state(winid, bufnr)
@@ -241,11 +291,11 @@ function M.enable()
     end,
     on_line = function(_, winid, bufnr, row)
       local state = win_state[winid]
-      if not state then return end
+      if not state or not state.context then return end
 
       local sw = state.sw
       local row1 = row + 1
-      local eff_indent = scope_mod.effective_indent(bufnr, row1)
+      local eff_indent = scope_mod.effective_indent(bufnr, row1, state.context)
       if eff_indent < sw then return end
 
       local max_level = math.floor(eff_indent / sw)
@@ -294,6 +344,12 @@ function M.enable()
         end
       end
     end,
+    on_end = function()
+      -- 行缓存只随本轮按需查询增长，不保留全文或历史版本
+      for _, state in pairs(win_state) do
+        state.context = nil
+      end
+    end,
   })
 end
 
@@ -307,6 +363,7 @@ function M.disable()
     clear_anim(winid)
   end
   win_state = {}
+  scope_cache = {}
   last_row = {}
   prev_scope = {}
 

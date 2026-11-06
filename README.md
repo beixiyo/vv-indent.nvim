@@ -16,7 +16,7 @@
 
 `indent-blankline.nvim` detects scopes with treesitter, treating an entire function or block as one scope. Its color therefore remains unchanged while the cursor moves through the function body.
 
-vv-indent detects scopes by **indentation level**, so the active color follows every cursor movement for an experience closer to VS Code. It requires [vv-utils.nvim](https://github.com/beixiyo/vv-utils.nvim) for animation and highlights, needs no treesitter parser and renders on demand with `nvim_set_decoration_provider`, keeping memory usage constant.
+vv-indent detects scopes by **indentation level**, so the active color follows every cursor movement for an experience closer to VS Code. It requires [vv-utils.nvim](https://github.com/beixiyo/vv-utils.nvim) for animation and highlights, needs no treesitter parser and renders on demand with `nvim_set_decoration_provider`, without retaining a whole-buffer indent cache.
 
 ## Installation
 
@@ -90,6 +90,6 @@ vv-indent detects scopes by **indentation level**, so the active color follows e
 
 Requires Unix-like OS, Neovim 0.12+, Git, POSIX shell and an existing vv-utils.nvim source checkout containing `dev/test/`. The entry discovers development or installed sources; override with `VV_UTILS` or select Neovim with `NVIM_BIN`. It neither loads personal configuration nor downloads vv plugins.
 
-The suite exercises cursor/autocmd lifecycle with animation and decoration-provider mocks; no parsers are required.
+The suite drives the production cursor/autocmd and decoration-provider chain in isolated children, capturing extmark output and checking blank-run scan counts, nested scopes, text/indent-option invalidation, multiple buffers/windows/folds and animation completion. No parsers are required. Headless data checks do not establish real TUI rendering performance or visual correctness.
 
 Filtering is literal; no matches exits nonzero. Discovery, mini.test preparation and isolation are documented in the [shared test guide](https://github.com/beixiyo/vv-utils.nvim/blob/main/dev/test/README.md).
