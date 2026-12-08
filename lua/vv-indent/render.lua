@@ -191,34 +191,48 @@ local function clear_anim(winid)
   win_anim[winid] = nil
 end
 
----@type table<integer, VVIndentScope|nil>
+---@class VVIndentPrevScope
+---@field bufnr integer
+---@field scope? VVIndentScope
+
+---@type table<integer, VVIndentPrevScope|nil>
 local prev_scope = {}
 
+---@param a VVIndentScope|nil
+---@param b VVIndentScope|nil
+---@return boolean
+local function same_scope(a, b)
+  if a == nil and b == nil then return true end
+  if a == nil or b == nil then return false end
+  return a.from == b.from and a.to == b.to and a.level == b.level
+end
+
 ---@param winid integer
+---@param bufnr integer
 ---@param scope VVIndentScope|nil
-local function on_scope_change(winid, scope)
-  local prev = prev_scope[winid]
-  prev_scope[winid] = scope
+---@return boolean changed 作用域是否发生变化，需要整窗重绘以清除旧着色
+local function on_scope_change(winid, bufnr, scope)
+  local prev_entry = prev_scope[winid]
+  local prev = prev_entry and prev_entry.bufnr == bufnr and prev_entry.scope or nil
+  prev_scope[winid] = { bufnr = bufnr, scope = scope }
 
   if not scope then
     clear_anim(winid)
-    if prev then
-      pcall(vim.api.nvim__redraw, { win = winid, valid = false, flush = false })
-    end
-    return
+    return prev ~= nil
   end
 
-  if prev and prev.from == scope.from and prev.to == scope.to and prev.level == scope.level then
-    -- 同 scope 内移动光标：不重启动画，但刷新 out 动画的展开中心，使其向新光标位置扩散
+  if prev_entry and prev_entry.bufnr == bufnr and same_scope(prev, scope) then
+    -- 同 scope 内移动光标：不重启动画，也不必整窗重绘；若动画进行中只刷新 out 展开中心
     local a = win_anim[winid]
     if a then
       local ok, c = pcall(vim.api.nvim_win_get_cursor, winid)
       if ok then a.origin = c[1] end
     end
-    return
+    return false
   end
 
   start_anim(winid, scope)
+  return true
 end
 
 ---@param config_ VVIndent.Config
@@ -244,11 +258,9 @@ function M.enable()
       if not buf_active(bufnr) then return end
 
       local state = build_state(winid, bufnr)
-      if state then
-        on_scope_change(winid, state.scope)
+      if state and on_scope_change(winid, bufnr, state.scope) then
+        pcall(vim.api.nvim__redraw, { win = winid, valid = false, flush = false })
       end
-
-      pcall(vim.api.nvim__redraw, { win = winid, valid = false, flush = false })
     end,
   })
 

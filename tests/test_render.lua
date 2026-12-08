@@ -179,4 +179,26 @@ T['动画中间帧局部重绘与终帧完整作用域不变'] = function()
   end)
 end
 
+T['同作用域内连续移动不触发整窗重绘，切出与切入各重绘一次'] = function()
+  child.lua_func(function()
+    local F = _G.F
+    F.setup({ 'root', '  a', '  b', '  c', '  d', 'root', 'root2' }, false)
+    F.move(2)
+    F.eq(#F.redraws, 1, '首次进入作用域应触发一次整窗重绘')
+    F.redraws = {}
+
+    F.move(3)
+    F.move(4)
+    F.move(5)
+    F.eq(#F.redraws, 0, '同作用域内上下移动不应触发整窗重绘：' .. vim.inspect(F.redraws))
+
+    F.move(6)
+    F.eq(#F.redraws, 1, '离开作用域回到无缩进行应只触发一次整窗重绘')
+    F.redraws = {}
+
+    F.move(7)
+    F.eq(#F.redraws, 0, '无作用域之间移动不应触发整窗重绘')
+  end)
+end
+
 return T
